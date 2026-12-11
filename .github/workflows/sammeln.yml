@@ -11,7 +11,6 @@ on:
 
 permissions:
   contents: write
-  models: read      # Gratis-Bildmodell über GitHub Models
 
 concurrency:
   group: sammeln
@@ -29,24 +28,26 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - name: Modell-Cache
-        if: ${{ vars.OLLAMA_MODEL != '' }}
         uses: actions/cache@v4
         with:
           path: ~/.ollama/models
-          key: ollama-${{ vars.OLLAMA_MODEL }}
+          key: ollama-${{ vars.OLLAMA_MODEL || 'qwen2.5vl:3b' }}
       - name: Vergangenheit nachladen
         if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.backfill_days != '0' }}
         run: python -m wetter.backfill --days ${{ github.event.inputs.backfill_days }}
       - name: Lokales Bildmodell starten (Ollama, gratis)
-        if: ${{ vars.OLLAMA_MODEL != '' }}
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
+          if [ -n "$GEMINI_API_KEY$ANTHROPIC_API_KEY" ]; then echo "API-Schlüssel vorhanden – lokales Modell nur als Ersatz nicht nötig"; exit 0; fi
           H=$(TZ=Europe/Zurich date +%-H)
           if [ "$H" -lt 7 ] || [ "$H" -gt 18 ]; then echo "Nacht – kein Modell nötig"; exit 0; fi
           curl -fsSL https://ollama.com/install.sh | sh
           sudo systemctl stop ollama 2>/dev/null || true   # eigenen Server mit Cache-Ordner starten
           (ollama serve > /tmp/ollama.log 2>&1 &)
           sleep 5
-          ollama pull "${{ vars.OLLAMA_MODEL }}"
+          ollama pull "${{ vars.OLLAMA_MODEL || 'qwen2.5vl:3b' }}"
       - name: Sammeln
         env:
           WEBCAM_URL: ${{ secrets.WEBCAM_URL }}
@@ -55,9 +56,8 @@ jobs:
           WINDY_KEY: ${{ secrets.WINDY_KEY }}
           WIND_KEY: ${{ secrets.WIND_KEY }}
           WINDY_WEBCAM_ID: ${{ secrets.WINDY_WEBCAM_ID }}
-          OLLAMA_MODEL: ${{ vars.OLLAMA_MODEL }}
+          OLLAMA_MODEL: ${{ vars.OLLAMA_MODEL || 'qwen2.5vl:3b' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python -m wetter.collect ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}
       - name: Auswerten
         run: python -m wetter.evaluate

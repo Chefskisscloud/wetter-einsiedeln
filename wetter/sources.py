@@ -206,19 +206,19 @@ def parse_json_answer(text: str) -> dict:
 
 def classify_image(img: bytes, media_type: str) -> dict:
     """Probiert die eingerichteten Bildmodelle der Reihe nach; das erste, das antwortet, gewinnt.
-    Reihenfolge: lokal (Ollama) -> Gemini (gratis) -> GitHub Models (gratis) -> Claude (kostet wenig)."""
+    Reihenfolge: Gemini (gratis, Schlüssel) -> Claude (kostet wenig) -> Ollama im Runner (gratis, ohne Schlüssel)."""
     tries = []
-    if C.OLLAMA_MODEL:
-        tries.append(("ollama", lambda: classify_ollama(img)))
     if C.GEMINI_API_KEY:
         tries.append(("gemini", lambda: classify_openai_compatible(
             img, media_type, "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
             C.GEMINI_API_KEY, C.GEMINI_MODEL)))
+    if C.ANTHROPIC_API_KEY:
+        tries.append(("claude", lambda: classify_claude(img, media_type)))
+    if C.OLLAMA_MODEL:
+        tries.append(("ollama", lambda: classify_ollama(img)))
     if C.GITHUB_TOKEN:
         tries.append(("github", lambda: classify_openai_compatible(
             img, media_type, "https://models.github.ai/inference/chat/completions", C.GITHUB_TOKEN, C.GITHUB_MODEL)))
-    if C.ANTHROPIC_API_KEY:
-        tries.append(("claude", lambda: classify_claude(img, media_type)))
     for name, fn in tries:
         try:
             res = fn()

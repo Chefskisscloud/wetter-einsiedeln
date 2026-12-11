@@ -26,14 +26,13 @@ Läuft vollständig gratis in GitHub (Actions + Pages), ohne eigenen Computer.
      (hier: `chefskisscloud.github.io`) – das Skript schickt diese Adresse automatisch mit. Standardmässig wird die Webcam «Einsiedeln: Klosterplatz»
      (Windy-Nummer 1363622353) verwendet; eine andere Kamera mit `WINDY_WEBCAM_ID` wählen.
    - **Webcam, Variante B:** `WEBCAM_URL`: direkte Adresse eines Webcam-Bildes (JPG), siehe unten. Hat Vorrang vor Windy.
-   - **KI-Auswertung der Webcam:** nichts zu tun – standardmässig wird **GitHub Models** verwendet
-     (gratis, mit dem eingebauten GitHub-Schlüssel, Modell `openai/gpt-4.1-mini`).
-     Weitere Möglichkeiten, die automatisch als Ersatz einspringen, wenn eine andere ausfällt:
-     - `GEMINI_API_KEY` (Secret): Gratis-Schlüssel von aistudio.google.com. Hinweis: Im Gratis-Tarif darf Google
+   - **KI-Auswertung der Webcam:** nichts zu tun – standardmässig läuft ein offenes Bildmodell
+     (`qwen2.5vl:3b`) über Ollama direkt im GitHub-Runner: gratis, ohne Schlüssel, aber langsam.
+     Genauer und schneller (optional):
+     - `GEMINI_API_KEY` (Secret): Gratis-Schlüssel von aistudio.google.com. Im Gratis-Tarif darf Google
        die Anfragen zur Verbesserung seiner Produkte verwenden.
-     - `OLLAMA_MODEL` (Variable, z.B. `qwen2.5vl:3b`): offenes Modell direkt im Runner, ganz ohne fremde API, aber langsam.
-     - `ANTHROPIC_API_KEY` (Secret): Claude, kostet wenig, am genauesten.
-     Reihenfolge: Ollama → Gemini → GitHub Models → Claude.
+     - `ANTHROPIC_API_KEY` (Secret): Claude, kostet wenig.
+     Ist ein Schlüssel gesetzt, wird das lokale Modell nicht gestartet. (GitHub Models liefert keine Antworten mehr.)
    - `METEOBLUE_KEY`: optional, falls du einen meteoblue-API-Schlüssel hast
 
 Das Dashboard ist dann unter `https://<dein-name>.github.io/<repo>/` erreichbar.
