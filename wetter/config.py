@@ -40,7 +40,7 @@ GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "").strip() or "gemini-flash-latest"
 METEOBLUE_KEY = os.environ.get("METEOBLUE_KEY", "").strip()    # optional, meteoblue-API
 # Alternative zur WEBCAM_URL: Windy Webcams API (Gratis-Schlüssel auf api.windy.com/keys)
-WINDY_KEY = os.environ.get("WINDY_KEY", "").strip()
+WINDY_KEY = (os.environ.get("WINDY_KEY", "") or os.environ.get("WIND_KEY", "")).strip()  # WIND_KEY: Tippfehler-Variante
 WINDY_WEBCAM_ID = os.environ.get("WINDY_WEBCAM_ID", "").strip() or "1363622353"  # Einsiedeln: Klosterplatz
 # Falls der Windy-Schlüssel auf eine Domain beschränkt ist: diese Adresse wird als Referer mitgeschickt
 _owner = os.environ.get("GITHUB_REPOSITORY_OWNER", "").strip().lower()

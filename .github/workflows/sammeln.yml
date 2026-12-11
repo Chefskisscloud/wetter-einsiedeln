@@ -53,6 +53,7 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           METEOBLUE_KEY: ${{ secrets.METEOBLUE_KEY }}
           WINDY_KEY: ${{ secrets.WINDY_KEY }}
+          WIND_KEY: ${{ secrets.WIND_KEY }}
           WINDY_WEBCAM_ID: ${{ secrets.WINDY_WEBCAM_ID }}
           OLLAMA_MODEL: ${{ vars.OLLAMA_MODEL }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
