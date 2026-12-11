@@ -65,6 +65,13 @@ def collect_webcam(now):
         print("Vorschaubild:", e)
         rel = ""
     res = S.classify_image(img, ctype)
+    # Plausibilität: kleine Modelle liefern manchmal Werte ausserhalb des erlaubten Bereichs
+    for k, hi in (("bewoelkung_achtel", 8), ("blauer_himmel_anteil", 100)):
+        try:
+            v = float(res.get(k, ""))
+            res[k] = v if 0 <= v <= hi else ""
+        except (TypeError, ValueError):
+            res[k] = ""
     row = {"time_local": stamp, "thumb": rel.replace("docs/", ""), **{k: res.get(k, "") for k in (
         "bild_ok", "nacht", "sonne", "blauer_himmel_anteil", "bewoelkung_achtel",
         "nebel_oder_hochnebel", "niederschlag", "sichtweite", "kommentar", "modell")}}
