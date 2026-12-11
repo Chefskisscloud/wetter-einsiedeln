@@ -1,0 +1,70 @@
+name: Wetter sammeln und auswerten
+
+on:
+  schedule:
+    - cron: "17 * * * *"      # jede Stunde (Minute 17)
+  workflow_dispatch:           # von Hand starten: Actions -> "Run workflow"
+    inputs:
+      backfill_days:
+        description: "Vergangene Tage nachladen (0 = nein)"
+        default: "0"
+
+permissions:
+  contents: write
+  models: read      # Gratis-Bildmodell über GitHub Models
+
+concurrency:
+  group: sammeln
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Modell-Cache
+        if: ${{ vars.OLLAMA_MODEL != '' }}
+        uses: actions/cache@v4
+        with:
+          path: ~/.ollama/models
+          key: ollama-${{ vars.OLLAMA_MODEL }}
+      - name: Vergangenheit nachladen
+        if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.backfill_days != '0' }}
+        run: python -m wetter.backfill --days ${{ github.event.inputs.backfill_days }}
+      - name: Lokales Bildmodell starten (Ollama, gratis)
+        if: ${{ vars.OLLAMA_MODEL != '' }}
+        run: |
+          H=$(TZ=Europe/Zurich date +%-H)
+          if [ "$H" -lt 7 ] || [ "$H" -gt 18 ]; then echo "Nacht – kein Modell nötig"; exit 0; fi
+          curl -fsSL https://ollama.com/install.sh | sh
+          sudo systemctl stop ollama 2>/dev/null || true   # eigenen Server mit Cache-Ordner starten
+          (ollama serve > /tmp/ollama.log 2>&1 &)
+          sleep 5
+          ollama pull "${{ vars.OLLAMA_MODEL }}"
+      - name: Sammeln
+        env:
+          WEBCAM_URL: ${{ secrets.WEBCAM_URL }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          METEOBLUE_KEY: ${{ secrets.METEOBLUE_KEY }}
+          WINDY_KEY: ${{ secrets.WINDY_KEY }}
+          WINDY_WEBCAM_ID: ${{ secrets.WINDY_WEBCAM_ID }}
+          OLLAMA_MODEL: ${{ vars.OLLAMA_MODEL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python -m wetter.collect ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}
+      - name: Auswerten
+        run: python -m wetter.evaluate
+      - name: Speichern
+        run: |
+          git config user.name "wetter-bot"
+          git config user.email "wetter-bot@users.noreply.github.com"
+          git add data docs
+          git diff --cached --quiet || git commit -m "Daten $(date -u +%Y-%m-%dT%H:%MZ)"
+          git pull --rebase --autostash
+          git push

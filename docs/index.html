@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sonnenprognose Einsiedeln</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: nüchterner Prüfbericht – Prognose gegen Wirklichkeit
+   IDEA: Fahrplan-Tafel: "angesagt" gegen "eingetroffen"
+   PICTURE: Tagesbalken gemessene Sonne, darüber Punkte der Prognosen
+   COLOUR: Weiss/Tinte, Sonnengelb (gemessen), Petrol (Prognose), Nebelgrau, Rot für Fehlprognosen
+   TYPE/LAYOUT: Archivo; Kennzahlen oben, Hauptgrafik, dann Details */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111416);--ink:light-dark(#15191c,#eef1f3);--mut:light-dark(#5d666d,#a3adb4);--line:light-dark(#e3e7ea,#2b3236);--card:light-dark(#f5f7f8,#191e21);--sun:#f2b134;--pet:#2b8bab;--fog:light-dark(#9aa5ad,#6d7880);--red:#d52b1e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Archivo,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+.wrap{max-width:1200px;margin:0 auto;padding:0 max(3vw,14px)}
+.bar{height:6px;background:linear-gradient(90deg,var(--sun) 0 50%,var(--fog) 50%)}
+header{padding:22px 0 16px;border-bottom:3px solid var(--ink)}
+.flag{font-size:13px;color:var(--mut);margin:0 0 6px}
+h1{font-stretch:112%;font-weight:800;font-size:clamp(26px,3.6vw,42px);line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:18px;margin:0 0 4px;font-stretch:108%}
+.sub{color:var(--mut);margin:4px 0 0;max-width:70ch}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;padding:18px 0;border-bottom:1px solid var(--line)}
+.kpi b{display:block;font-stretch:112%;font-weight:800;font-size:clamp(26px,3vw,38px);line-height:1;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12.5px;color:var(--mut)}
+.kpi.bad b{color:var(--red)}
+section{padding:22px 0;border-bottom:1px solid var(--line)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:10px 0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{font:inherit;font-size:13px;border:0;border-left:1px solid var(--line);background:var(--bg);color:var(--ink);padding:7px 12px;min-height:36px;cursor:pointer}
+.seg button:first-child{border-left:0}.seg button[aria-pressed=true]{background:var(--pet);color:#fff;font-weight:600}
+select{font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);min-height:36px}
+.fig{position:relative;height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fig.small{height:240px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--mut)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-2px}
+svg text{font-family:inherit;font-size:11px;fill:var(--mut)}
+.two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;align-items:start}
+.cam{background:var(--card);border-radius:6px;padding:12px}
+.cam img{width:100%;border-radius:4px;display:block;background:var(--line);aspect-ratio:16/9;object-fit:cover}
+.cam p{margin:8px 0 0;font-size:13px}
+.empty{color:var(--mut);font-size:13px;padding:20px;border:1px dashed var(--line);border-radius:6px;text-align:center}
+table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right}
+th{font-weight:600;color:var(--mut);font-size:12.5px}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+.scroll{overflow-x:auto}
+.miss td:nth-child(3){color:var(--red);font-weight:600}
+details{font-size:13.5px;color:var(--mut)}details p{max-width:80ch}
+footer{padding:16px 0 30px;font-size:12px;color:var(--mut)}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="bar"></div>
+<div class="wrap">
+<header>
+  <p class="flag" id="station">Einsiedeln</p>
+  <h1>Stimmt die Sonnenprognose für Einsiedeln?</h1>
+  <p class="sub">Angesagte Sonnenstunden der Wettermodelle gegen die Messung der MeteoSchweiz-Station und die KI-Auswertung der Webcam.</p>
+</header>
+<div class="kpis" id="kpis"></div>
+
+<section>
+  <h2>Angesagt gegen gemessen, Tag für Tag</h2>
+  <div class="ctl">
+    <div class="seg" id="leadSeg" role="group" aria-label="Prognosezeitpunkt"></div>
+    <label>Zeitraum <select id="range"><option value="30">30 Tage</option><option value="60" selected>60 Tage</option><option value="120">120 Tage</option><option value="400">alles</option></select></label>
+  </div>
+  <div class="legend" id="legend1"></div>
+  <div class="fig" id="f1"></div>
+</section>
+
+<section class="two">
+  <div>
+    <h2>Die letzten 72 Stunden</h2>
+    <p class="sub" style="font-size:13px">Sonnenminuten pro Stunde: gemessen (gelb) und Morgenprognose (Linien). Punkte unten: Webcam-Beurteilung (gelb = Sonne, grau = Nebel/Hochnebel, weiss = bewölkt).</p>
+    <div class="fig small" id="f2"></div>
+  </div>
+  <div class="cam" id="cam"></div>
+</section>
+
+<section>
+  <h2>Wie gut sind die Modelle?</h2>
+  <p class="sub" style="font-size:13px">Treffer = Prognose und Messung sind sich einig, ob ein Tag sonnig ist (mind. <span id="sunnyH"></span> Sonnenstunden). Falsch sonnig = sonnig angesagt, weniger als 1 Stunde gemessen.</p>
+  <div class="scroll"><table id="tab"></table></div>
+</section>
+
+<section>
+  <h2>Die grössten Fehlprognosen</h2>
+  <p class="sub" style="font-size:13px">Tage, an denen die Modelle im Schnitt mindestens 2,5 Sonnenstunden mehr angesagt haben als gemessen wurden.</p>
+  <div class="scroll"><table id="miss" class="miss"></table></div>
+</section>
+
+<section>
+  <details><summary>Methode und Quellen</summary>
+  <p>Prognosen: Open-Meteo (Modelle MeteoSchweiz ICON-CH1/CH2, DWD ICON-D2, ECMWF IFS), jeden Tag um 6 und 18 Uhr gespeichert. «Morgen» = Ausgabe am selben Tag zwischen 4 und 9 Uhr, «Vorabend» = Ausgabe am Vortag zwischen 16 und 21 Uhr, «Archiv» = nachträglich geladene Kurzfristprognosen (Open-Meteo Historical Forecast API, Vorlauf wenige Stunden). Gezählt werden die Sonnenstunden zwischen 5 und 20 Uhr.</p>
+  <p>Messung: MeteoSchweiz Open Data, Station Einsiedeln (EIN), Sonnenscheindauer in 10-Minuten- und Tageswerten. Webcam: stündlich tagsüber, beurteilt durch ein KI-Bildmodell (Sonne, Bewölkung, Nebel, Niederschlag).</p>
+  <p>Private, nicht-amtliche Auswertung.</p></details>
+</section>
+<footer id="foot"></footer>
+</div>
+<script>
+{
+const $ = id => document.getElementById(id);
+const COL = ["#2b8bab", "#7b4fa6", "#e8674c", "#3d9a5b", "#b0762a"];
+const LEADS = {morgen: "Morgen (gleicher Tag)", vorabend: "Vorabend", archiv: "Archiv (kurzfristig)"};
+let D = null, lead = "morgen";
+const f1 = n => n == null ? "–" : n.toFixed(1).replace(".", ",");
+const pc = n => n == null ? "–" : Math.round(n * 100) + "%";
+const el = (tag, a, txt) => `<${tag} ${Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(" ")}>${txt ?? ""}</${tag}>`;
+
+fetch("data.json?" + Date.now()).then(r => r.json()).then(js => { D = js; init(); }).catch(() => {
+  $("kpis").innerHTML = '<div class="empty" style="grid-column:1/-1">Noch keine Daten. Die GitHub-Action füllt data.json beim ersten Lauf.</div>';
+});
+
+function availableLeads() { return Object.keys(LEADS).filter(l => D.days.some(d => Object.values(d.fc).some(v => l in v))); }
+function init() {
+  $("station").textContent = D.station + " · aktualisiert " + D.updated;
+  $("sunnyH").textContent = String(D.sunny_hours).replace(".", ",");
+  const ls = availableLeads(); lead = ls[0] || "morgen";
+  $("leadSeg").innerHTML = ls.map(l => `<button type="button" data-l="${l}" aria-pressed="${l == lead}">${LEADS[l]}</button>`).join("");
+  $("leadSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; lead = b.dataset.l;
+    [...$("leadSeg").children].forEach(x => x.setAttribute("aria-pressed", x.dataset.l == lead)); kpis(); draw1(); });
+  $("range").addEventListener("change", draw1);
+  $("legend1").innerHTML = '<span><i style="background:var(--sun)"></i>gemessen</span>' + Object.entries(D.models).map(([m, n], i) =>
+    `<span><i style="background:${COL[i % 5]};border-radius:50%"></i>${n}</span>`).join("") + '<span><i style="background:var(--fog)"></i>Webcam: Nebel-Anteil</span>';
+  kpis(); table(); misses(); cam();
+  new ResizeObserver(draw1).observe($("f1")); new ResizeObserver(draw2).observe($("f2"));
+}
+
+function bestModel() { // Modell mit den meisten Tagen für den gewählten Vorlauf, MeteoSchweiz bevorzugt
+  const ms = Object.keys(D.models).filter(m => D.metrics[m][lead]);
+  ms.sort((a, b) => (D.metrics[b][lead].n - D.metrics[a][lead].n) || (b.includes("icon_ch2") - a.includes("icon_ch2")));
+  return ms.find(m => m.includes("icon_ch2") && D.metrics[m][lead]) || ms[0];
+}
+function kpis() {
+  const m = bestModel(), s = m && D.metrics[m][lead];
+  if (!s) { $("kpis").innerHTML = '<div class="empty" style="grid-column:1/-1">Für diesen Prognosezeitpunkt gibt es noch keine Tage.</div>'; return; }
+  const name = D.models[m];
+  $("kpis").innerHTML = [
+    [pc(s.treffer), `Trefferquote sonnig/nicht sonnig (${name})`, ""],
+    [s.falsch_sonnig + " von " + s.n, "Tage «sonnig angesagt, grau gewesen»", s.falsch_sonnig ? "bad" : ""],
+    [f1(s.mae) + " h", "mittlerer Fehler der Sonnenstunden", ""],
+    [(s.bias > 0 ? "+" : "") + f1(s.bias) + " h", s.bias > 0 ? "Modell ist im Schnitt zu optimistisch" : "Modell ist im Schnitt zu pessimistisch", ""],
+  ].map(([b, t, c]) => `<div class="kpi ${c}"><b>${b}</b><span>${t}</span></div>`).join("");
+}
+
+function draw1() {
+  if (!D) return;
+  const s = $("f1"), W = s.clientWidth, H = s.clientHeight, n = +$("range").value;
+  const days = D.days.slice(-n), ml = 34, mr = 8, mt = 10, mb = 26, iw = W - ml - mr, ih = H - mt - mb;
+  const maxH = Math.max(6, ...days.map(d => Math.max(d.obs ?? 0, d.obs_partial ?? 0, ...Object.values(d.fc).map(v => v[lead] ?? 0))));
+  const x = i => ml + (i + .5) * iw / days.length, bw = Math.max(1, iw / days.length * .72), y = v => mt + ih - v / maxH * ih;
+  let o = "";
+  for (let v = 0; v <= maxH; v += maxH > 10 ? 4 : 2) o += `<line x1="${ml}" x2="${W - mr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${ml - 6}" y="${y(v) + 4}" text-anchor="end">${v} h</text>`;
+  days.forEach((d, i) => {
+    if (d.cam) o += `<rect x="${x(i) - bw / 2}" y="${mt + ih + 3}" width="${bw}" height="5" fill="var(--fog)" opacity="${.15 + d.cam.fog * .85}"><title>Webcam: ${pc(d.cam.fog)} Nebel</title></rect>`;
+    const ob = d.obs ?? d.obs_partial;
+    if (ob != null) o += `<rect x="${x(i) - bw / 2}" y="${y(ob)}" width="${bw}" height="${Math.max(0, mt + ih - y(ob))}" fill="var(--sun)" opacity="${d.obs == null ? .45 : 1}"><title>${d.date}: ${f1(ob)} h gemessen${d.obs == null ? " (Tag läuft noch)" : ""}</title></rect>`;
+    Object.keys(D.models).forEach((m, k) => { const v = d.fc[m]?.[lead]; if (v != null) o += `<circle cx="${x(i)}" cy="${y(v)}" r="${Math.min(4, bw / 2 + 1)}" fill="${COL[k % 5]}" stroke="var(--bg)" stroke-width="1"><title>${d.date} ${D.models[m]}: ${f1(v)} h angesagt</title></circle>`; });
+  });
+  const step = Math.ceil(days.length / Math.max(2, Math.floor(iw / 70)));
+  days.forEach((d, i) => { if (i % step == 0) o += `<text x="${x(i)}" y="${H - 4}" text-anchor="middle">${d.date.slice(8, 10)}.${d.date.slice(5, 7)}.</text>`; });
+  s.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Sonnenstunden angesagt gegen gemessen">${o}</svg>`;
+}
+
+function draw2() {
+  if (!D) return;
+  const s = $("f2"), W = s.clientWidth, H = s.clientHeight, R = D.recent, n = R.hours.length;
+  const ml = 34, mr = 6, mt = 8, mb = 36, iw = W - ml - mr, ih = H - mt - mb;
+  const x = i => ml + (i + .5) * iw / n, y = v => mt + ih - v / 60 * ih, bw = Math.max(1, iw / n * .8);
+  let o = "";
+  [0, 30, 60].forEach(v => o += `<line x1="${ml}" x2="${W - mr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${ml - 6}" y="${y(v) + 4}" text-anchor="end">${v}′</text>`);
+  R.obs.forEach((v, i) => { if (v) o += `<rect x="${x(i) - bw / 2}" y="${y(v)}" width="${bw}" height="${mt + ih - y(v)}" fill="var(--sun)"/>`; });
+  Object.keys(R.fc).forEach((m, k) => {
+    let p = "", pen = false;
+    R.fc[m].forEach((v, i) => { if (v == null) { pen = false; return; } p += (pen ? "L" : "M") + x(i) + "," + y(v); pen = true; });
+    const ci = Object.keys(D.models).indexOf(m);
+    o += `<path d="${p}" fill="none" stroke="${COL[(ci < 0 ? k : ci) % 5]}" stroke-width="1.6"/>`;
+  });
+  R.cam.forEach(c => { const i = R.hours.indexOf(c.t.slice(0, 13)); if (i < 0) return;
+    o += `<circle cx="${x(i)}" cy="${mt + ih + 9}" r="4" fill="${c.sonne ? "var(--sun)" : c.nebel ? "var(--fog)" : "var(--bg)"}" stroke="var(--mut)" stroke-width=".8"><title>${c.t.replace("T", " ")}: ${c.txt || ""}</title></circle>`; });
+  R.hours.forEach((h, i) => { if (h.endsWith("T00")) o += `<line x1="${x(i)}" x2="${x(i)}" y1="${mt}" y2="${mt + ih}" stroke="var(--mut)" stroke-dasharray="2 3"/><text x="${x(i) + 4}" y="${H - 4}">${h.slice(8, 10)}.${h.slice(5, 7)}.</text>`; });
+  s.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Sonnenminuten der letzten 72 Stunden">${o}</svg>`;
+}
+
+function cam() {
+  const c = D.cam_latest;
+  if (!c) { $("cam").innerHTML = '<div class="empty">Noch keine Webcam-Auswertung. Sobald WEBCAM_URL und der KI-Schlüssel gesetzt sind, erscheint hier das neueste Bild.</div>'; return; }
+  $("cam").innerHTML = (c.thumb ? `<img src="${c.thumb}" alt="Webcam Einsiedeln ${c.t}">` : "") +
+    `<p><b>${c.t.replace("T", ", ")} Uhr</b> · KI: ${c.sonne ? "Sonne" : "keine Sonne"}${c.nebel ? ", Nebel/Hochnebel" : ""}${c.okta != null ? ", " + c.okta + "/8 bewölkt" : ""}</p>` +
+    (c.txt ? `<p style="color:var(--mut)">«${c.txt}»</p>` : "");
+}
+
+function table() {
+  const ls = availableLeads();
+  let h = "<tr><th>Modell</th><th>Prognose</th><th>Tage</th><th>Treffer</th><th>Falsch sonnig</th><th>Sonne verpasst</th><th>Ø Fehler</th><th>Tendenz</th></tr>";
+  Object.entries(D.models).forEach(([m, name]) => ls.forEach(l => { const s = D.metrics[m][l]; if (!s) return;
+    h += `<tr><td>${name}</td><td>${LEADS[l]}</td><td>${s.n}</td><td>${pc(s.treffer)}</td><td>${s.falsch_sonnig}</td><td>${s.sonne_verpasst}</td><td>${f1(s.mae)} h</td><td>${(s.bias > 0 ? "+" : "") + f1(s.bias)} h</td></tr>`; }));
+  $("tab").innerHTML = h;
+}
+function misses() {
+  if (!D.misses.length) { $("miss").innerHTML = '<tr><td class="empty">Bisher keine grossen Fehlprognosen.</td></tr>'; return; }
+  $("miss").innerHTML = "<tr><th>Datum</th><th>Prognose</th><th>Angesagt (Ø)</th><th>Gemessen</th><th>Webcam: Nebel</th></tr>" +
+    D.misses.map(x => `<tr><td>${x.date.split("-").reverse().join(".")}</td><td>${LEADS[x.lead]}</td><td>${f1(x.fc_mean)} h</td><td>${f1(x.obs)} h</td><td>${x.fog == null ? "–" : pc(x.fog)}</td></tr>`).join("");
+}
+$("foot").textContent = "Daten: MeteoSchweiz Open Data (Station EIN), Open-Meteo.com (CC BY 4.0), Webcam einsiedeln.ch via Windy.com (windy.com/webcams/1363622353). Private, nicht-amtliche Auswertung.";
+}
+</script>
+</body>
+</html>
