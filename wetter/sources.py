@@ -6,6 +6,7 @@ import csv
 import io
 import json
 import re
+import time
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
@@ -88,9 +89,16 @@ def fetch_archive_forecasts(start: str, end: str) -> list[dict]:
         "hourly": ",".join(C.HOURLY_VARS), "models": ",".join(C.MODELS),
         "start_date": start, "end_date": end,
     }
-    r = requests.get(C.OPEN_METEO_ARCHIVE, params=params, headers=UA, timeout=120)
-    r.raise_for_status()
-    return parse_open_meteo(r.json(), "archiv", C.MODELS)
+    last = None
+    for attempt in range(4):  # die Archiv-API ist manchmal langsam -> mehrere Versuche
+        try:
+            r = requests.get(C.OPEN_METEO_ARCHIVE, params=params, headers=UA, timeout=300)
+            r.raise_for_status()
+            return parse_open_meteo(r.json(), "archiv", C.MODELS)
+        except requests.RequestException as e:
+            last = e
+            time.sleep(20 * (attempt + 1))
+    raise last
 
 
 # ---------------------------------------------------------------- Messwerte MeteoSchweiz

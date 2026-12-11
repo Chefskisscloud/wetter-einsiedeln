@@ -151,6 +151,8 @@ def build():
             continue
         for lead in LEADS:
             vals = [(m, v[lead]) for m, v in d["fc"].items() if lead in v]
+            ms = [x for x in vals if x[0].startswith("meteoswiss")]
+            vals = ms or vals   # MeteoSchweiz-Modelle bevorzugen (andere Modelle sind hier systematisch zu sonnig)
             if not vals:
                 continue
             mean = sum(v for _, v in vals) / len(vals)
