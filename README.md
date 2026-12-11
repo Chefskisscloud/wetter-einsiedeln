@@ -16,7 +16,7 @@ Läuft vollständig gratis in GitHub (Actions + Pages), ohne eigenen Computer.
 ## Einrichten (ca. 10 Minuten)
 
 1. Dieses Repository auf GitHub anlegen (öffentlich, damit GitHub Pages gratis ist).
-2. **Settings → Pages**: Source „Deploy from a branch“, Branch `main`, Ordner `/docs`.
+2. (Kein öffentliches Dashboard.) Ansehen lokal: Repository herunterladen, `python -m http.server` im Hauptordner starten und http://localhost:8000/dashboard/ öffnen.
 3. **Settings → Actions → General → Workflow permissions**: „Read and write permissions“.
 4. **Actions → „Wetter sammeln und auswerten“ → Run workflow**, bei „Vergangene Tage nachladen“ `365` eintragen.
    Danach ist das Dashboard sofort mit einem Jahr Daten gefüllt.
@@ -35,13 +35,12 @@ Läuft vollständig gratis in GitHub (Actions + Pages), ohne eigenen Computer.
      Ist ein Schlüssel gesetzt, wird das lokale Modell nicht gestartet. (GitHub Models liefert keine Antworten mehr.)
    - `METEOBLUE_KEY`: optional, falls du einen meteoblue-API-Schlüssel hast
 
-Das Dashboard ist dann unter `https://<dein-name>.github.io/<repo>/` erreichbar.
 
 ### Webcam-URL finden
 Auf einsiedeln.ch/webcam mit der rechten Maustaste auf das Webcam-Bild → „Bildadresse kopieren“.
 Endet die Adresse auf `.jpg`/`.jpeg`/`.png`, passt sie. Bei Panorama-Anbietern (Roundshot, Panomax)
 gibt es meist eine „neuestes Bild“-Adresse. Bitte kurz klären, ob das Archivieren der Bilder erlaubt ist –
-das Projekt speichert nur verkleinerte Bilder der letzten 30 Tage.
+das Projekt speichert keine Bilder, nur die Auswertung.
 
 ## Lokal ausprobieren
 ```
@@ -50,7 +49,7 @@ python -m tests.test_pipeline          # Test mit künstlichen Daten, ohne Inter
 python -m wetter.backfill --days 60
 python -m wetter.collect --force
 python -m wetter.evaluate
-python -m http.server -d docs          # Dashboard auf http://localhost:8000
+python -m http.server                  # Dashboard auf http://localhost:8000/dashboard/
 ```
 
 ## Begriffe

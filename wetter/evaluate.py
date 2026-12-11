@@ -170,8 +170,8 @@ def build():
     out = {"updated": now.strftime("%Y-%m-%d %H:%M"), "station": "Einsiedeln (MeteoSchweiz EIN, 910 m)",
            "sunny_hours": C.SUNNY_HOURS, "models": models, "days": rows, "metrics": met,
            "misses": misses[:25], "recent": recent, "cam_latest": cam_points[-1] if cam_points else None}
-    C.DOCS.mkdir(exist_ok=True)
-    (C.DOCS / "data.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    C.DATA.mkdir(exist_ok=True)
+    (C.DATA / "auswertung.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"data.json: {len(rows)} Tage, {len(models)} Modelle, {len(misses)} Fehlprognosen")
 
 

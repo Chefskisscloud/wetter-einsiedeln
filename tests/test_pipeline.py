@@ -78,7 +78,7 @@ def run(tmp: Path):
                         "kommentar": "Hochnebel, grau" if fog else "teilweise sonnig"})
     upsert(C.DATA / "webcam" / f"{today:%Y-%m}.csv", cam, ("time_local",))
     E.build()
-    js = json.loads((C.DOCS / "data.json").read_text())
+    js = json.loads((C.DATA / "auswertung.json").read_text())
     assert len(js["days"]) >= 58, len(js["days"])
     assert js["metrics"]["meteoswiss_icon_ch2"]["archiv"]["n"] > 40
     assert any("morgen" in d["fc"].get("meteoswiss_icon_ch2", {}) for d in js["days"]), "Morgenprognose fehlt"
@@ -107,7 +107,7 @@ if __name__ == "__main__":
         with tempfile.TemporaryDirectory() as t:
             run(Path(t))
             out.mkdir(parents=True, exist_ok=True)
-            (out / "data.json").write_text((Path(t) / "docs" / "data.json").read_text())
+            (out / "data.json").write_text((Path(t) / "data" / "auswertung.json").read_text())
         print("Demo geschrieben:", out / "data.json")
     else:
         with tempfile.TemporaryDirectory() as t:

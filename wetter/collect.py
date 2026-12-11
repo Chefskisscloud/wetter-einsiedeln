@@ -53,17 +53,7 @@ def collect_webcam(now):
     img, ctype = got
     local = now.astimezone(TZ)
     stamp = local.strftime("%Y-%m-%dT%H:%M")
-    rel = f"docs/webcam/{local:%Y-%m-%d_%H%M}.jpg"
-    try:  # kleines Vorschaubild für das Dashboard
-        from PIL import Image
-        import io
-        im = Image.open(io.BytesIO(img)).convert("RGB")
-        im.thumbnail((640, 640))
-        (C.ROOT / rel).parent.mkdir(parents=True, exist_ok=True)
-        im.save(C.ROOT / rel, "JPEG", quality=70)
-    except Exception as e:
-        print("Vorschaubild:", e)
-        rel = ""
+    rel = ""  # Webcam-Bilder werden nicht gespeichert/veröffentlicht (Urheberrecht)
     res = S.classify_image(img, ctype)
     # Plausibilität: kleine Modelle liefern manchmal Werte ausserhalb des erlaubten Bereichs
     for k, hi in (("bewoelkung_achtel", 8), ("blauer_himmel_anteil", 100)):

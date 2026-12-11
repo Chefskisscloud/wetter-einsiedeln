@@ -113,7 +113,7 @@ const f1 = n => n == null ? "–" : n.toFixed(1).replace(".", ",");
 const pc = n => n == null ? "–" : Math.round(n * 100) + "%";
 const el = (tag, a, txt) => `<${tag} ${Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(" ")}>${txt ?? ""}</${tag}>`;
 
-fetch("data.json?" + Date.now()).then(r => r.json()).then(js => { D = js; init(); }).catch(() => {
+fetch("../data/auswertung.json?" + Date.now()).then(r => r.json()).then(js => { D = js; init(); }).catch(() => {
   $("kpis").innerHTML = '<div class="empty" style="grid-column:1/-1">Noch keine Daten. Die GitHub-Action füllt data.json beim ersten Lauf.</div>';
 });
 
