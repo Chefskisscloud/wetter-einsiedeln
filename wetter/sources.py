@@ -234,9 +234,15 @@ def classify_openai_compatible(img: bytes, media_type: str, url: str, key: str, 
     data_url = f"data:{media_type};base64,{base64.b64encode(img).decode()}"
     body = {"model": model, "temperature": 0, "max_tokens": 300, "messages": [{"role": "user", "content": [
         {"type": "text", "text": PROMPT}, {"type": "image_url", "image_url": {"url": data_url}}]}]}
-    r = requests.post(url, json=body, timeout=90, headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
-    r.raise_for_status()
-    return parse_json_answer(r.json()["choices"][0]["message"]["content"] or "")
+    r = requests.post(url, json=body, timeout=90, headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json",
+                                                         "Accept": "application/json"}, allow_redirects=False)
+    try:
+        js = r.json()
+    except ValueError:
+        raise RuntimeError(f"HTTP {r.status_code}, keine JSON-Antwort: {r.headers.get('content-type')} {r.text[:200]!r}")
+    if r.status_code >= 400 or "choices" not in js:
+        raise RuntimeError(f"HTTP {r.status_code}: {str(js)[:300]}")
+    return parse_json_answer(js["choices"][0]["message"]["content"] or "")
 
 
 def classify_ollama(img: bytes) -> dict:
